@@ -259,3 +259,20 @@ def test_fso3f_has_two_fluorine_environments():
     of = [s for s in sigs if s.provenance.key.startswith("FSO3F (氟磺酰氟, O-F)")]
     assert len(sf) == 1 and abs(sf[0].shift - 35.0) <= 0.5
     assert len(of) == 1 and abs(of[0].shift - 235.0) <= 0.5
+
+
+def test_chf2_so2f_is_not_captured_by_ch_so2f():
+    """CHF2-SO2F 的碳只有 1 个 H，但不能被 CH-SO2F（63.7）抢走。"""
+    sigs = run("O=S(=O)(F)C(F)F", RunOptions(tier_b=False)).signals["19F"]
+    sf = [s for s in sigs if s.provenance.key.startswith("CF2-SO2F")]
+    assert len(sf) == 1
+    assert abs(sf[0].shift - 43.0) <= 0.5
+
+
+def test_ch2_so2f_has_low_confidence_interpolation():
+    """CH2-SO2F 没有实测值，按 CH3/CH 插值给出并标 low。"""
+    sigs = run("O=S(=O)(F)CC", RunOptions(tier_b=False)).signals["19F"]
+    hit = [s for s in sigs if s.provenance.key.startswith("CH2-SO2F")]
+    assert len(hit) == 1
+    assert abs(hit[0].shift - 62.5) <= 0.5
+    assert hit[0].confidence.value == "low"

@@ -161,6 +161,7 @@ def run(smiles: str, options: RunOptions | None = None) -> RunResult:
     spectra: dict[str, Spectrum1D] = {}
     blocks = []
     block_warnings: list[str] = []
+    block_warnings.extend(_stereo_hf_coupling_warnings(prep, signals))
     for nucleus in nuclei:
         freq = freq_of(nucleus, opt.proton_mhz)
         sigs = signals[nucleus]
@@ -400,6 +401,30 @@ def _diastereotopic_h_warnings(prep, signals) -> list[str]:
                     f" → 两个 H 可能非对映异位；当前按等价/平均输出，未做 AB 分裂"
                 )
     return out
+
+
+def _stereo_hf_coupling_warnings(prep, signals) -> list[str]:
+    """H-F 耦合只按拓扑估计，立体化学会改变它。
+
+    ``data/j_hetero.toml`` 的 [H_F] 段用的是键数与芳环位置，不是基于
+    R/S 或二面角的 Karplus 关系。所以分子里有潜在手性中心时，非对映异位
+    的 H/F 可能有不同的 J(H,F)。不能默默把拓扑近似当成立体特异值给出，
+    这里返回一条提示（同族只提示一次）。
+    """
+    if "1H" not in signals or "19F" not in signals:
+        return []
+    if not potential_stereocenters(prep.mol):
+        return []
+    for nucleus in ("1H", "19F"):
+        for sig in signals[nucleus]:
+            for c in sig.couplings:
+                if {nucleus, c.partner_nucleus} != {"1H", "19F"}:
+                    continue
+                return [
+                    "分子含 H-F 耦合且存在潜在手性中心；当前 J(H,F) 只按拓扑键数估计，"
+                    "未考虑 R/S 或二面角；非对映异位 H/F 的 J 可能不同，当前输出为近似值"
+                ]
+    return []
 
 
 def _nucleus_warnings(signals) -> list[str]:

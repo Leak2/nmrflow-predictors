@@ -417,3 +417,10 @@ def test_ch2_next_to_potential_stereocenter_warns():
     """CH2 紧邻潜在手性中心：只提示非对映异位，不伪造 AB。"""
     result = run("CCC(Cl)(F)C")
     assert any("CH2" in w and "非对映异位" in w for w in result.report.warnings)
+
+
+def test_hf_coupling_near_potential_stereocenter_warns():
+    """H-F 的 J 只按拓扑；有潜在手性中心时明确提示不是立体特异值。"""
+    result = run("CCC(F)(Cl)C")
+    assert any("H-F" in w and "非对映异位" in w for w in result.report.warnings)
+    assert not any("H-F" in w for w in run("CC(F)(Cl)C").report.warnings)
