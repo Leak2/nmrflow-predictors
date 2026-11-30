@@ -33,7 +33,7 @@ cd nmrflow-0.3.5-portable
   `check_eval_kit --quick` 九项全 PASS、以及把训练索引指向全量索引时自检必须报错
 
 GUI 的批量模式 / 结构预览 / ZIP 下载在开发仓库的 `tests/test_app.py` 里用 Streamlit AppTest 验证；
-仓库全量测试是 `pytest tests/` 的 306 条，便携包只带上面 36 条交付级回归。
+仓库全量测试是 `pytest tests/` 的 359 条，便携包只带上面 36 条交付级回归。
 
 ### 索引完整性
 
@@ -120,7 +120,7 @@ sha256   0E86688360E23C88CCF0EB82A1251315FA57EC6F5B376DC8886F3311793A0AFE
   `InChIKey` 前 14 位）。`app\tools\check_reference_records.py` 会把它们与文献值
   逐条比对，跑一次就知道手上的 SD 是否可用。
 - 只跑了一次 20% 划分，不是 k 折；3.41 这个数本身带划分噪声。
-- 仓库全量测试是 `pytest tests/` 的 306 条；便携 runtime 不带 pytest，包内只跑
+- 仓库全量测试是 `pytest tests/` 的 359 条；便携 runtime 不带 pytest，包内只跑
   36 条 stdlib unittest，两者分工明确。
 
 ---

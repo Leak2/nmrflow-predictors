@@ -65,6 +65,7 @@ EVAL_TOOLS = [
     "diag_sp3.py",
     "diag_bicyclic.py",
     "diag_hetero.py",
+    "diag_curated_override.py",
     "mine_hetero.py",
     "ml_baseline_19f.py",
     "bench_spin.py",

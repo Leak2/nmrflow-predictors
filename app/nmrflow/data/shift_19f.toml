@@ -388,8 +388,17 @@ width = 4.0
 confidence = "high"
 
 [[env]]
+name = "CH2-SO2F (亚甲基磺酰氟，无实测，由 CH3/CH 插值)"
+smarts = "[FX1][SX4](=O)(=O)[CX4;H2]"
+value = 62.5
+width = 6.0
+confidence = "low"
+
+[[env]]
 name = "CH-SO2F (次甲基磺酰氟)"
-smarts = "[FX1][SX4](=O)(=O)[CX4;H1]"
+# ★ 必须排除 CF：CHF2-SO2F 的碳也是 [CX4;H1]，不加 !$(C(F)) 就会被这条
+#   抢走得到 63.7，实测 CF2-SO2F 是 43.0，错 20 ppm。
+smarts = "[FX1][SX4](=O)(=O)[CX4;H1;!$(C(F))]"
 value = 63.7
 width = 6.0
 confidence = "medium"

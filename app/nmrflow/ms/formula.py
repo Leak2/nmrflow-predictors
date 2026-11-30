@@ -13,9 +13,10 @@ HALOGENS = frozenset({"F", "Cl", "Br", "I", "At"})
 
 
 def formula_from_mol(mol) -> dict[str, int]:
-    """RDKit Mol -> 元素计数（不含显式氢以外的隐式氢）。
+    """RDKit Mol -> 元素计数。
 
-    调用前需确保已 AddHs，否则隐式 H 不会计入。
+    隐式氢通过 ``atom.GetTotalNumHs()`` 计入，所以 AddHs 是可选的：
+    显式氢按原子逐个计数，隐式氢由重原子补齐，两种形态得到同一个结果。
     """
     counts: Counter[str] = Counter()
     for atom in mol.GetAtoms():
@@ -63,12 +64,6 @@ def parse_formula(text: str) -> dict[str, int]:
     if pos != len(text):
         raise ValueError(f"分子式 {text!r} 在位置 {pos} 处无法解析")
     return dict(counts)
-
-
-def _known_symbols() -> set[str]:
-    from .masses import known_elements
-
-    return set(known_elements())
 
 
 _KNOWN_SYMBOLS: set[str] = {

@@ -18,7 +18,7 @@
 # 芳环碳：δ = 128.5 + Σ 取代基 i/o/m/p 增量
 # 官能团碳：直接锚定（置信度最高）
 
-version = "0.5.1"
+version = "0.5.2"
 source = "Grant-Paul; Pretsch 4th ed.; SDBS 经验值"
 
 [sp3.grant_paul]
@@ -125,7 +125,7 @@ f4 =  2.0
 # ★ SMARTS 陷阱：CF3 再连别的原子时必须把那个原子也写成分支，
 #   [C](F)(F)F[X] 会让 X 连到 F 上；正确写法是 [C](F)(F)(F)[X]。
 CF3_sulfonyl  = { value = 119.5, smarts = "[CX4](F)(F)(F)[SX4](=O)(=O)" }
-CF3_aryl      = { value = 124.0, smarts = "[CX4](F)(F)F[c]" }
+CF3_aryl      = { value = 124.0, smarts = "[CX4](F)(F)(F)[c]" }
 CF3_carbonyl  = { value = 115.0, smarts = "[CX4](F)(F)([CX3]=[OX1])F" }
 CF3_alkyl     = { value = 125.0, smarts = "[CX4](F)(F)F" }
 # 少氟的碳同样不能线性累加：CH3F 75 / CH2F2 110 / CHF3 118 / CF2 ~114
@@ -139,14 +139,24 @@ CF2_alkyl     = { value = 122.0, smarts = "[CX4;H0](F)(F)" }
 CHF2         = { value = 110.0, smarts = "[CX4;H1](F)F" }
 CH2F         = { value =  84.0, smarts = "[CX4;H2]F" }
 CH3F         = { value =  75.0, smarts = "[CX4;H3]F" }
-ketone_aliphatic = { value = 208.0, smarts = "[CX3;H0](=[OX1])([#6])[#6;!$(C=[OX1])]" }
-ketone_aryl      = { value = 197.0, smarts = "[CX3](=[OX1])([c])[#6]" }
-ketone_unsat     = { value = 190.0, smarts = "[CX3](=[OX1])([CX3]=[CX3])[#6]" }
+# ★ 顺序关键：芳基酮与烯酮的 SMARTS 都是 ketone_aliphatic 的子集，
+#   排在它后面就永远命中不到 —— 0.3.5 之前 ketone_aryl / ketone_unsat 一直是死规则，
+#   苯乙酮 208.0（实测 197.0，+11）、丙烯酰苯 208.0（实测 190，+18）。
+# ★ 烯酮还要再分两档：芳基取代（丙烯酰苯 190 / 查尔酮 190）比烷基取代
+#   （甲基乙烯基酮 198 / 丙烯基甲基酮 198）低 8 ppm。共用同一个 190 会把 MVK
+#   反向拉低 8 ppm，所以留 aryl 一条 + 烷基兜底一条。
+ketone_unsat_aryl = { value = 190.0, smarts = "[CX3;H0](=[OX1])([CX3]=[CX3])[c]" }
+ketone_unsat      = { value = 198.0, smarts = "[CX3;H0](=[OX1])([CX3]=[CX3])[#6]" }
+ketone_aryl       = { value = 197.0, smarts = "[CX3](=[OX1])([c])[#6]" }
+ketone_aliphatic  = { value = 208.0, smarts = "[CX3;H0](=[OX1])([#6])[#6;!$(C=[OX1])]" }
 # ★ `[CX3H1]=[OX1]` 太宽：只要"碳上带 H 且连羰基"就算醛，于是甲酰胺（连 N）
 #   和甲酸根（连 O⁻）都被抢成 200.0——甲酰胺实测 165，误差 35 ppm。
 #   醛的羰基碳，另一个邻居必须是碳，所以补 `[#6,#1]`。
 #   注：`[#1]` 分支当前打不到任何分子——甲醛是 H₂C=O（`[CX3H2]`），本就不匹配
 #   `[CX3H1]`；保留它只为语义完整，将来若放开甲醛会用到。
+# ★ 甲醛 H₂C=O 是 [CX3H2]，两条醛规则（[CX3H1]）都匹配不上，会掉到
+#   [alkene] 的两端加和得到 123.3（实测 50.0，错 73 ppm）。单独锚定。
+formaldehyde     = { value =  50.0, smarts = "[CX3H2](=[OX1])" }
 aldehyde         = { value = 200.0, smarts = "[CX3H1](=[OX1])[#6,#1]" }
 # 羰基与 π 体系共轭会压低约 4~6 ppm。乙酸甲酯 171.0 / 苯甲酸甲酯 166.9、
 # 丙烯酸甲酯 167.0；乙酸 178.0 / 苯甲酸 172.5。混用同一个常数会系统性偏高。
@@ -169,12 +179,31 @@ carboxylate_conjugated = { value = 174.0, smarts = "[CX3](=[OX1])([c,$(C=[CX3])]
 # 见 README「已知局限」。这里只处理本表新增的阴离子。
 carboxylate_formate = { value = 171.8, smarts = "[CX3H1](=[OX1])[OX1-]" }
 ester_conjugated = { value = 167.0, smarts = "[CX3](=[OX1])([c,$(C=[CX3])])[OX2;H0]" }
+# 甲酸碳上带 H，比同族低 12 ppm（甲酸 166.0 / 乙酸 178.0）。
+# 必须排在 carboxylic_acid 前面，否则永远被通用条目抢走。
+formic_acid      = { value = 166.0, smarts = "[CX3H1](=[OX1])[OX2H1]" }
 carboxylic_acid  = { value = 178.0, smarts = "[CX3](=[OX1])[OX2H]" }
 carboxylate      = { value = 182.0, smarts = "[CX3](=[OX1])[OX1-]" }
+# 甲酰卤：甲酰碳上带 H，比同族酰卤低一档，且原本没有任何条目。
+#   甲酰氟 123.3（实测 155，−32）、甲酰溴 123.3（实测 160，−37）。
+# ★ SMARTS 里必须排除 Cl：甲酰氯走 acid_chloride 只有 −2 ppm，
+#   如果被这条捞走就会变成 170 → 157 的大错。
+formyl_halide    = { value = 157.0, smarts = "[CX3H1](=[OX1])[F,Br,I]" }
+# 硫酯：表里原来完全没有，C(=O)S 一直掉到 [alkene] 得 123.3
+#   （硫代甲酸甲酯实测 190、PhC(=O)SPh 实测 190，错 67~69 ppm）。
+thioester        = { value = 192.0, smarts = "[CX3](=[OX1])[SX2]" }
+# 氨基甲酸酯 N-C(=O)-O：原 urea_carbamate 只写了 N-C(=O)-N，
+#   这类会掉到 ester 得 171.0（实测 157.0，错 14 ppm）。
+carbamate        = { value = 157.0, smarts = "[CX3](=[OX1])([NX3])[OX2;H0]" }
 ester            = { value = 171.0, smarts = "[CX3](=[OX1])[OX2;H0]" }
+# 尿素 N-C(=O)-N：原表把它交给 amide（168.0），实测 162.5 错 +5.5；
+#   只把条目挪到 amide 前面而沿用旧的 156.0 会更差（误差翻到 −6.5），
+#   因为 156.0 只对苯基脲准。按实测拆两档：
+#   苯基脲 155.5 / 1,3-二甲基脲 158.6 / 甲基脲 160.0 / 尿素 162.5。
+urea_aryl        = { value = 155.5, smarts = "[CX3](=[OX1])([NX3])[NX3][c]" }
+urea             = { value = 161.0, smarts = "[CX3](=[OX1])([NX3])[NX3]" }
 amide            = { value = 168.0, smarts = "[CX3](=[OX1])[NX3]" }
 acid_chloride    = { value = 170.0, smarts = "[CX3](=[OX1])[Cl]" }
-urea_carbamate   = { value = 156.0, smarts = "[CX3](=[OX1])([NX3])[NX3]" }
 imine            = { value = 165.0, smarts = "[CX3]=[NX2]" }
 nitrile          = { value = 117.0, smarts = "[CX2]#[NX1]" }
 # 烯碳不在这里锚定：C=C 两端共用一个常数最多能错 38 ppm，改走 [alkene] 的两端加和
