@@ -55,8 +55,7 @@
 **28 条失败**（`test_shift_13c_ketones.py` 26 条、`test_labels_and_formula.py` 2 条），
 失败的正是上面逐条列出的断言——说明这批测试确实钉得住，不是空转。
 
-Zenodo 版本 DOI：`10.5281/zenodo.24714832`（reserved，上传 source.zip 并发布后生效）；
-
+Zenodo 版本 DOI：`10.5281/zenodo.24714832`（published）；
 概念 DOI：`10.5281/zenodo.23923954`。
 
 ## 0.3.5 (2026-11-28) — ¹³C 羧酸根与甲酰类化合物规则错配修复
