@@ -269,9 +269,9 @@ nmrflow/
 
 Use [CITATION.cff](CITATION.cff).
 
-- Version DOI (0.3.6): not created yet — cite the concept DOI below.
+- Version DOI (0.3.6): <https://doi.org/10.5281/zenodo.24714832>
 - Concept DOI (all versions): <https://doi.org/10.5281/zenodo.23923954>
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23923954.svg)](https://doi.org/10.5281/zenodo.23923954)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24714832.svg)](https://doi.org/10.5281/zenodo.24714832)
 
 If you use nmrflow in academic work, cite the software and the exact version.

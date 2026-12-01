@@ -55,6 +55,10 @@
 **28 条失败**（`test_shift_13c_ketones.py` 26 条、`test_labels_and_formula.py` 2 条），
 失败的正是上面逐条列出的断言——说明这批测试确实钉得住，不是空转。
 
+Zenodo 版本 DOI：`10.5281/zenodo.24714832`（reserved，上传 source.zip 并发布后生效）；
+
+概念 DOI：`10.5281/zenodo.23923954`。
+
 ## 0.3.5 (2026-11-28) — ¹³C 羧酸根与甲酰类化合物规则错配修复
 
 修 ¹³C 带电羧酸根与甲酰类化合物的规则错配。这两类问题都不抛异常，只是静默命中
@@ -97,7 +101,7 @@
   元数据改成 0.3.5（包内 `test_example_predicted_image` 直接断言它）；评估脚本计数
   统一成实际的 14 个（README 原写 12、REPRODUCE 原写 12、`app/tools/README.md` 原写 13）。
 
-Zenodo 版本 DOI：`10.5281/zenodo.24623229`（reserved，发布后生效）；
+Zenodo 版本 DOI：`10.5281/zenodo.24623229`（published）；
 概念 DOI：`10.5281/zenodo.23923954`。
 
 ## 0.3.4 (2026-11-13) — curated 覆盖诊断
