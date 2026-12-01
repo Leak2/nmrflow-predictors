@@ -30,9 +30,9 @@ before treating an output as if it were experimental. See [ETHICS.md](ETHICS.md)
 
 ---
 
-## 2. Version changes (0.3.0 → 0.3.5)
+## 2. Version changes (0.3.0 → 0.3.6)
 
-Current source version: **0.3.5**. Only user-visible changes since 0.3.0 are listed
+Current source version: **0.3.6**. Only user-visible changes since 0.3.0 are listed
 here; 0.2.x history is in [CHANGELOG.md](CHANGELOG.md).
 
 | Version | Change | Effect |
@@ -44,6 +44,7 @@ here; 0.2.x history is in [CHANGELOG.md](CHANGELOG.md).
 | 0.3.3 | P1/P2 delivery work | CLI partial-failure return code, >10-spin warning, `M⁺·`, ZIP payload, bat generator/uninstall safety/stop-bat checks, CI actions |
 | 0.3.4 | Sulfonyl fluoride refinement | `CF3-SO2F` and triflate are separate; `R-SO2F` is split into CH₃/CH/CF₂; SO₂F₂, FSO₃H, FSO₃F (S-F/O-F), and R-O-SO₂F are separate; ¹H CH₂ diastereotopic warning; curated-override diagnostic |
 | 0.3.5 | ¹³C charged/formyl rules | Carboxylate COO⁻ has its own anchoring (sodium acetate 182.0, sodium formate 171.8, sodium benzoate 175.6) instead of falling through to `alkene` 123.3; the aldehyde SMARTS is tightened so formamide and formates are no longer misread as aldehydes; `prepare(add_hs=False)` counts implicit hydrogens; cross-file version-consistency tests added |
+| 0.3.6 | ¹³C rule-shadowing and label fixes | `ketone_aryl`/`ketone_unsat` were shadowed by `ketone_aliphatic` and now take effect (acetophenone 208.0 → 197.0, obs. 197.0); enones split into aryl 190.0 / alkyl 198.0; ureas split into `urea_aryl` 155.5 / `urea` 161.0 and carbamates get their own 157.0; new thioester 192.0, formyl halide 157.0 (formyl chloride deliberately excluded), formaldehyde 50.0, formic acid 166.0; `CF3_aryl` SMARTS fixed; the `-COO-` label no longer matches every ester; `CH2-SO2F` added and `CH-SO2F` tightened |
 
 Tests: **359** repository tests in 21 modules, plus **36** delivery tests in the
 portable package (`tests/run_tests.py`). See §8.
@@ -137,7 +138,7 @@ HRMS (DART) for C2H6O m/z: Calculated, 47.0491 [M+H]+.
 The report ends with:
 
 ```text
-Predicted by nmrflow 0.3.5 - not experimental data.
+Predicted by nmrflow 0.3.6 - not experimental data.
 ```
 
 ## 6. How prediction works
@@ -177,10 +178,16 @@ are not implemented.
 - **¹³C charged groups:** carboxylates are anchored separately (sodium acetate 182.0,
   sodium formate 171.8, sodium benzoate 175.6). Sulfonates, ammonium salts (–NH₃⁺) and
   alkoxides still have no rule and fall back to neighbouring generic entries, so their error
-  can reach tens of ppm. Neutral formic acid (experimental 166) still uses the
-  `carboxylic_acid` value of 178. Formyl halides and thioformates are unmodelled as well:
-  after the aldehyde SMARTS was tightened they fall back to the generic `alkene` entry
-  (123.3) instead of being misread as aldehydes (200.0).
+  can reach tens of ppm.
+- **¹³C formyl groups:** neutral formic acid now has its own value (166.0, obs. 166);
+  formaldehyde (50.0), thioesters (192.0) and formyl halides (157.0) are anchored too.
+  Formyl fluoride (obs. 155) and formyl bromide (obs. 160) share the one value and formyl
+  iodide has no measured reference. **Formyl chloride is deliberately excluded** — it keeps
+  the `acid_chloride` value of 170.0 (obs. 172, −2 ppm); capturing it here would be far worse.
+- **¹³C ureas and carbamates:** Tier A splits them by observation (`urea_aryl` 155.5,
+  `urea` 161.0, `carbamate` 157.0), but with Tier B enabled the same atom is often rewritten
+  by the 4-sphere lookup (methyl carbamate 157.00 → 151.88). Use `--no-tier-b` when you need
+  these splits; the same caveat applies to every Tier A value changed in 0.3.6.
 - **¹⁹F/³¹P:** environment-table values take priority over very shallow HOSE hits.
   Global ¹⁹F MAE was not re-derived for every table change; treat unusual environments
   as `low` confidence and check the provenance.
@@ -262,9 +269,9 @@ nmrflow/
 
 Use [CITATION.cff](CITATION.cff).
 
-- Version DOI (0.3.5): <https://doi.org/10.5281/zenodo.24623229>
+- Version DOI (0.3.6): not created yet — cite the concept DOI below.
 - Concept DOI (all versions): <https://doi.org/10.5281/zenodo.23923954>
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24623229.svg)](https://doi.org/10.5281/zenodo.24623229)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23923954.svg)](https://doi.org/10.5281/zenodo.23923954)
 
 If you use nmrflow in academic work, cite the software and the exact version.
