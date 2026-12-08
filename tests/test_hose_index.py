@@ -153,3 +153,38 @@ def test_truncate_matches_code_at_that_level():
     shallow = hose_codes(mol, 3)
     for i, code in full.items():
         assert truncate(code, 3) == shallow[i]
+
+def test_shallow_query_code_cannot_claim_deep_level(tmp_path):
+    """查询码只有 2 层球时，绝不能报成 4 层球。
+
+    库里那条 4 层球的行以 2 层码为前缀，前缀范围扫描会命中它；
+    但查询侧只有 2 层环境信息，level 必须如实报 2。
+    """
+    shallow = "C-4;(-C);(-C)"
+    deep = "C-4;(-C);(-C);(-C);(-C)"
+    path = _make_index(tmp_path, [_row(deep, "13C", [10.0, 20.0])])
+    with HoseIndex(path) as idx:
+        hit = idx.lookup(shallow, "13C", max_level=4, min_level=1)
+    assert hit is not None
+    assert hit.level == 2
+    assert hit.n == 2
+    assert hit.mean == pytest.approx(15.0)
+
+
+def test_min_level_above_code_depth_returns_none(tmp_path):
+    """min_level 高于码自身层数时必须无命中（19F 默认 min_level=2 靠这条）。"""
+    shallow = "C-4;(-C);(-C)"
+    deep = "C-4;(-C);(-C);(-C);(-C)"
+    path = _make_index(tmp_path, [_row(deep, "13C", [10.0])])
+    with HoseIndex(path) as idx:
+        assert idx.lookup(shallow, "13C", max_level=4, min_level=3) is None
+
+
+def test_deep_query_code_unaffected(tmp_path):
+    """4 层码的查询行为不变（回归护栏）。"""
+    path = _make_index(tmp_path, [_row(CODE4, "13C", [10.0, 12.0, 14.0])])
+    with HoseIndex(path) as idx:
+        hit = idx.lookup(CODE4, "13C")
+    assert hit is not None
+    assert hit.level == 4
+    assert hit.n == 3
