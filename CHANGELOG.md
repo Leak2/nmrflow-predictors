@@ -21,6 +21,37 @@
   验证：`pytest` **362 passed**（+3）；`examples/smiles.txt` 追加 `CC#N` 与 `C#Cc1ccccc1`
   两条，随包示例从 25 个分子变 27 个，端到端全绿。
 
+- **非对映异位 CH2 从来没有被真正拆开过**：`SpinGroup.diastereotopic_pair` 恒为 `-1`。
+  `mol/equivalence.py::hydrogen_groups` 构造 `SpinGroup` 时没传这个字段，于是
+  `shift_1h.py:247` 的 ±0.1 ppm 分裂分支永不进入、`shift_hose.py::_diastereotopic_adjust`
+  恒返回 `{}`。分组本身早就拆好了（`_ch2_is_diastereotopic` 把 CH2 分成 `(cls,0)`/`(cls,1)`），
+  只是两条信号拿到完全相同的位移，在谱图上叠成一个看着像 2H 的单峰。
+  `tests/test_shift_hose.py:240` 因此是**空转测试**——它测的是生产代码进不去的分支。
+
+  修法是让 `hydrogen_groups` 给配对的两个组互指 `diastereotopic_pair`。配对**必须按
+  `(cls, sub)` 键做，不能按 `heavy_indices[0]`**：甲基环丙烷 `C1CC1C` 的两个环 CH2
+  对称等价且都在刚性小环里，被拆成**各自跨两个碳**的两组（`heavy=[0,1]`），
+  按首个重原子配对只是侥幸正确。另加一道防御：两组的重原子集合必须相同才配对。
+  同时把 `shift_1h.py::_aliphatic` 的定号从 `group_id % 2` 改成按配对关系定号
+  （奇偶只在两组 id 相邻时才恰好一正一负，那是不在契约里的巧合）。
+  `_olefin` 里那处 `group_id % 2`（`=CH2` 的 cis/trans 指派）**没动**，只加注释说明无关。
+
+  可观测差异（`C[C@H](Cl)CC`，重原子 3 的两个 H）：
+  改前两条信号都是 `δ=1.600`、无分裂；改后 `gid=2 δ=1.700` / `gid=3 δ=1.500`，
+  都是 `low` 置信度，并带 ²J 偕偶 −12.50 Hz（偕偶本来就由 `coupling_hh.py:87` 按重原子
+  重叠触发，不依赖这个字段）。Tier B 下两条改用 HOSE 查表后仍保留这 0.20 ppm 的相对差。
+  报告提示语也换成了分裂后的版本：「已按 ±0.1 ppm 经验分裂输出（非实测 AB 分裂，
+  真实 Δδ 可能显著更大）」。
+
+  > **行为变更面**：所有含显式立体化学（`@` / `/` `\`）或含 3/4 元环 CH₂ 的分子，¹H 输出会从
+  > 「一个 2H 峰」变成「两个 1H 峰 + ²J 偕偶」，`report.txt` 峰表 / 谱图 / 积分曲线 / JSON 全变。
+  > 随包 25 个示例**不受影响**（实测 0/25，它们既没有 `@` 也没有小环）。
+  > 这是 `shift_hose.py` 模块文档早就承诺的行为，本次只是让它兑现；±0.1 ppm 仍是经验值，未调。
+
+  验证：`pytest` **367 passed**（+5）；`tests/run_tests.py` OK；
+  新增 `tests/test_regressions.py::DiastereotopicTests` 五条（生产路径分组、Tier A 分裂、
+  Tier B 保留、²J 偕偶、对称跨碳配对）。
+
 ## 0.3.6 (2026-12-01) — ¹³C 规则遮蔽与标签误标
 
 这一批的共同点是**规则写在表里却从不生效**，或者**表里根本没有条目**。两者都不抛

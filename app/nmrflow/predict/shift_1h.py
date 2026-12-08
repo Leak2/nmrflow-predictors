@@ -245,7 +245,10 @@ class ProtonShiftPredictor(ShiftPredictor):
 
         # 非对映异位的 CH2：加和法给不出差异，给一个小分裂并降级
         if group.diastereotopic_pair >= 0:
-            sig.shift += 0.10 if group.group_id % 2 == 0 else -0.10
+            # 用配对关系定号，不要用 group_id 的奇偶：奇偶只在两组的 id 相邻时
+            # 才恰好一正一负，那是没有写进契约的巧合。
+            sign = 1.0 if group.group_id < group.diastereotopic_pair else -1.0
+            sig.shift += 0.10 * sign
             sig.confidence = Confidence.LOW
             sig.provenance.note = "非对映异位氢：加和法无法区分，已做 ±0.1 ppm 经验分裂"
         elif not used:
@@ -404,6 +407,8 @@ class ProtonShiftPredictor(ShiftPredictor):
             s1 = partner_subs[0][1] if len(partner_subs) > 0 else None
             s2 = partner_subs[1][1] if len(partner_subs) > 1 else None
             # 两个 H 一组 cis 于 s1、另一组 cis 于 s2；缺立体信息时无法指认谁是谁
+            # 这里的奇偶只用于"谁算 cis 于 s1"的任意指派，与 diastereotopic_pair 无关，
+            # 不要改成显式配对——会翻转既有 =CH2 的输出。
             if group.group_id % 2 == 0:
                 total = base + z(s1, "cis") + z(s2, "trans")
             else:

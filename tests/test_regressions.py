@@ -444,6 +444,62 @@ class BatFileTests(unittest.TestCase):
             data.decode("gbk")  # 必须能按 GBK 解出
 
 
+class DiastereotopicTests(unittest.TestCase):
+    """非对映异位 CH2 必须真的被拆开——生产路径，不是手搓的假 SpinGroup。"""
+
+    SMILES = "C[C@H](Cl)CC"      # 重原子 3 的两个 H 非对映异位
+
+    def _ch2_signals(self, tier_b):
+        r = run(self.SMILES, RunOptions(tier_b=tier_b, with_ms=False))
+        return [s for s in r.signals["1H"]
+                if s.heavy_indices and s.heavy_indices[0] == 3]
+
+    def test_production_sets_diastereotopic_pair(self):
+        from nmrflow.mol.equivalence import hydrogen_groups
+        from nmrflow.mol.prepare import prepare
+
+        groups = hydrogen_groups(prepare(self.SMILES))
+        ch2 = [g for g in groups if g.heavy_indices == [3]]
+        self.assertEqual(len(ch2), 2, "CH2 应当被拆成两组")
+        self.assertEqual(ch2[0].diastereotopic_pair, ch2[1].group_id)
+        self.assertEqual(ch2[1].diastereotopic_pair, ch2[0].group_id)
+
+    def test_tier_a_splits_by_0_2_ppm(self):
+        sigs = self._ch2_signals(tier_b=False)
+        self.assertEqual(len(sigs), 2)
+        self.assertAlmostEqual(abs(sigs[0].shift - sigs[1].shift), 0.20, places=6)
+        for s in sigs:
+            self.assertEqual(s.confidence, Confidence.LOW)
+            self.assertIn("非对映异位", s.provenance.note)
+
+    def test_tier_b_keeps_the_split(self):
+        sigs = self._ch2_signals(tier_b=True)
+        self.assertEqual(len(sigs), 2)
+        self.assertAlmostEqual(abs(sigs[0].shift - sigs[1].shift), 0.20, places=6)
+        for s in sigs:
+            self.assertEqual(s.provenance.tier, "B")
+            self.assertIn("非对映异位：保留经验规则的相对位移差", s.provenance.note)
+
+    def test_geminal_coupling_present(self):
+        """拆开后必须带 ²J 偕偶，否则谱图上不是 AB 而是两个单峰。"""
+        sigs = self._ch2_signals(tier_b=True)
+        for s in sigs:
+            gem = [c for c in s.couplings if c.kind.startswith("2J")]
+            self.assertTrue(gem, f"gid={s.group_id} 缺少 ²J 偕偶")
+            self.assertAlmostEqual(gem[0].j_hz, -12.5, places=1)
+
+    def test_symmetric_ch2_pair_spans_two_carbons(self):
+        """甲基环丙烷：两个对称等价的环 CH2 被拆成各自跨两碳的两组，仍要正确配对。"""
+        from nmrflow.mol.equivalence import hydrogen_groups
+        from nmrflow.mol.prepare import prepare
+
+        groups = hydrogen_groups(prepare("C1CC1C"))
+        ring = [g for g in groups if sorted(set(g.heavy_indices)) == [0, 1]]
+        self.assertEqual(len(ring), 2)
+        self.assertEqual(ring[0].diastereotopic_pair, ring[1].group_id)
+        self.assertEqual(ring[1].diastereotopic_pair, ring[0].group_id)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 

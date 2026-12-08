@@ -91,7 +91,12 @@ def _ch2_is_diastereotopic(
 
 
 def hydrogen_groups(prep: PreparedMol, start: int = 0) -> list[SpinGroup]:
-    """把分子中所有氢划分成化学等价组。"""
+    """把分子中所有氢划分成化学等价组。
+
+    被 ``_ch2_is_diastereotopic`` 拆成两组的 CH2，两组的 ``diastereotopic_pair``
+    会互指，供 Tier A 的 ±0.1 ppm 分裂（``shift_1h._aliphatic``）与 Tier B 的
+    ``_diastereotopic_adjust`` 使用。
+    """
     mol = prep.mol                    # 含显式氢
     heavy = prep.heavy                # 不含显式氢
     ranks = symmetry_classes(heavy)
@@ -126,13 +131,39 @@ def hydrogen_groups(prep: PreparedMol, start: int = 0) -> list[SpinGroup]:
             if k not in order:
                 order.append(k)
 
+    # 先算出每组的重原子列表，再做配对
+    heavy_of_key = {
+        key: [
+            next(n.GetIdx() for n in mol.GetAtomWithIdx(h).GetNeighbors())
+            for h in buckets[key]
+        ]
+        for key in order
+    }
+    gid_of = {key: start + offset for offset, key in enumerate(order)}
+
+    # 被 _ch2_is_diastereotopic 拆开的一对：(cls, 0) <-> (cls, 1)。
+    # 必须按 key 配对，不能按 heavy_indices[0]——对称等价的两个 CH2 会被拆成
+    # 各自跨两个碳的两组（甲基环丙烷 C1CC1C），两组的 heavy_indices 完全相同。
+    partner: dict[int, int] = {}
+    for cls, sub in order:
+        if sub != 1 or (cls, 0) not in gid_of:
+            continue
+        a, b = gid_of[(cls, 0)], gid_of[(cls, 1)]
+        # 防御：两组的重原子集合必须相同，否则不是同一批 CH2 的两半
+        # （例如同一个对称类里既有 CH 又有 CH2 的畸形输入）。
+        if sorted(set(heavy_of_key[(cls, 0)])) == sorted(set(heavy_of_key[(cls, 1)])):
+            partner[a] = b
+            partner[b] = a
+
     groups: list[SpinGroup] = []
     for offset, key in enumerate(order):
         gid = start + offset
         hs = buckets[key]
-        heavy_of = [next(n.GetIdx() for n in mol.GetAtomWithIdx(h).GetNeighbors()) for h in hs]
         groups.append(
-            SpinGroup(gid, "1H", hs, heavy_of, len(hs))
+            SpinGroup(
+                gid, "1H", hs, heavy_of_key[key], len(hs),
+                diastereotopic_pair=partner.get(gid, -1),
+            )
         )
     return groups
 
