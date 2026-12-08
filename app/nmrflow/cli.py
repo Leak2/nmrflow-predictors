@@ -20,6 +20,7 @@ from pathlib import Path
 
 from . import __version__
 from .core.constants import MAX_EXACT_SPINS
+from .core.smiles_text import read_smiles_lines
 from .core.types import PREDICTED_DATA_NOTE_TEMPLATE
 from .pipeline import RunOptions, dump_json, run, write_manifest
 from .plot.plot_1h import plot_1h
@@ -47,12 +48,7 @@ def _read_inputs(args: argparse.Namespace) -> list[str]:
     src = Path(args.file)
     if not src.exists():
         raise SystemExit(f"找不到输入文件：{src}")
-    out = []
-    for line in src.read_text(encoding="utf-8").splitlines():
-        line = line.split("#", 1)[0].strip()
-        if line:
-            out.append(line)
-    return out
+    return read_smiles_lines(src.read_text(encoding="utf-8"))
 
 
 def run_one(smiles: str, args: argparse.Namespace) -> list[Path]:
