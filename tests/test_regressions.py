@@ -365,6 +365,58 @@ class CliBatchTests(unittest.TestCase):
         self.assertTrue(any((work / "out").glob("*.png")))
 
 
+class SmilesCommentTests(unittest.TestCase):
+    """`#` 既是行注释符又是 SMILES 三键，必须只把"前面有空白"的当注释。"""
+
+    def test_triple_bond_is_not_a_comment(self):
+        from nmrflow.core.smiles_text import read_smiles_lines
+
+        text = (
+            "# 整行注释\n"
+            "CC#N\n"
+            "N#Cc1ccccc1\n"
+            "CCO    # 行尾注释\n"
+            "C#C\n"
+            "\n"
+            "CC#N   # 乙腈\n"
+        )
+        self.assertEqual(
+            read_smiles_lines(text),
+            ["CC#N", "N#Cc1ccccc1", "CCO", "C#C", "CC#N"],
+        )
+
+    def test_cli_file_keeps_nitrile(self):
+        """苯甲腈必须按 C7H5N 预测，而不是被截成氨。"""
+        import contextlib
+        import io
+
+        work = Path(tempfile.mkdtemp())
+        inp = work / "batch.txt"
+        inp.write_text("N#Cc1ccccc1\n", encoding="utf-8")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = cli_main(["-f", str(inp), "-o", str(work / "out"),
+                             "--no-ms-plot", "-q"])
+        self.assertEqual(code, 0, err.getvalue())
+        self.assertTrue((work / "out" / "N#Cc1ccccc1_13C.png").exists(),
+                        "苯甲腈应当出 ¹³C 谱；被截成氨就不会有")
+        self.assertEqual(err.getvalue(), "")
+
+    def test_glued_comment_fails_loudly(self):
+        """注释紧贴 SMILES（无空格）时无法区分，必须报错跳过，不能静默截断。"""
+        import contextlib
+        import io
+
+        work = Path(tempfile.mkdtemp())
+        inp = work / "batch.txt"
+        inp.write_text("C#C#乙炔\n", encoding="utf-8")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = cli_main(["-f", str(inp), "-o", str(work / "out"), "-q"])
+        self.assertEqual(code, 1)
+        self.assertIn("C#C#乙炔", err.getvalue())
+
+
 class BatFileTests(unittest.TestCase):
     """bat 的字节级约束——这类问题在 Python 里完全看不出来。
 

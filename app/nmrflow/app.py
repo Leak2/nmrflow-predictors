@@ -38,6 +38,7 @@ import streamlit as st  # noqa: E402
 from rdkit import Chem  # noqa: E402
 from rdkit.Chem import Draw  # noqa: E402
 
+from nmrflow.core.smiles_text import read_smiles_lines  # noqa: E402
 from nmrflow.core.types import PREDICTED_DATA_NOTE_TEMPLATE  # noqa: E402
 from nmrflow import __version__, autostop  # noqa: E402
 from nmrflow.pipeline import RunOptions, run, write_manifest  # noqa: E402
@@ -330,12 +331,7 @@ def _render_single(job: dict) -> None:
 
 
 def _parse_batch(text: str) -> list[str]:
-    out = []
-    for line in text.splitlines():
-        line = line.split("#", 1)[0].strip()
-        if line:
-            out.append(line)
-    return out
+    return read_smiles_lines(text)
 
 
 def _build_single(smiles: str, options: RunOptions) -> dict:
@@ -469,7 +465,7 @@ def main() -> None:
         if batch_mode:
             smiles_text = st.text_area(
                 "SMILES 列表", value=BATCH_DEFAULT, height=180,
-                help="每行一个；# 后为注释；一次最多 30 个。",
+                help="每行一个；行首或空格后的 # 为注释（SMILES 里的三键 # 不受影响）；一次最多 30 个。",
             )
             smiles = ""
         else:
