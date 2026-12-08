@@ -500,6 +500,31 @@ class DiastereotopicTests(unittest.TestCase):
         self.assertEqual(ring[1].diastereotopic_pair, ring[0].group_id)
 
 
+class ReportFormulaTests(unittest.TestCase):
+    """report.formula 是分子式，不该因为关掉质谱就变空。"""
+
+    def test_formula_present_without_ms(self):
+        r = run("CCO", RunOptions(with_ms=False))
+        self.assertEqual(r.report.formula, "C2H6O")
+
+    def test_formula_same_with_and_without_ms(self):
+        with_ms = run("CCO", RunOptions(with_ms=True, with_isotopes=False))
+        without = run("CCO", RunOptions(with_ms=False))
+        self.assertEqual(with_ms.report.formula, without.report.formula)
+
+    def test_formula_in_json_without_ms(self):
+        work = Path(tempfile.mkdtemp())
+        r = run("CCO", RunOptions(with_ms=False))
+        payload = json.loads(dump_json(r, work / "o.json").read_text(encoding="utf-8"))
+        self.assertEqual(payload["formula"], "C2H6O")
+
+    def test_ionic_formula_has_no_charge_suffix(self):
+        """分子式是中性式；离子式属于 ms.formula。"""
+        r = run("CC(=O)[O-].[Na+]", RunOptions(with_ms=True, with_isotopes=False))
+        self.assertEqual(r.report.formula, "C2H3O2")
+        self.assertEqual(r.ms.formula, "C2H3O2-")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 

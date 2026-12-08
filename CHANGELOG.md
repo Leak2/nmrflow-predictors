@@ -52,6 +52,27 @@
   新增 `tests/test_regressions.py::DiastereotopicTests` 五条（生产路径分组、Tier A 分裂、
   Tier B 保留、²J 偕偶、对称跨碳配对）。
 
+- **`--no-ms` 时 `report.formula` 是空字符串**（界面上「分子式」那一格空白）。
+  `pipeline.py` 里写着 `formula=ms.formula if ms else ""`，把「分子式」这件与质谱无关的事
+  绑在了质谱结果上。实测：`CCO` 开质谱 `C2H6O`、关质谱 `''`；
+  `CC(=O)[O-].[Na+]` 开质谱 `C2H3O2-`、关质谱 `''`。
+  `report.formula` 被 `dump_json()` 的顶层 `"formula"` 与 Streamlit 界面的「分子式」消费；
+  `report.txt` 不受影响（`FullReport.text` 不含 formula）。
+
+  顺带发现同一处还有个语义错位：带电物种在开质谱时 `report.formula` 是**离子式**
+  （`C2H3O2-`），却被界面标成「分子式」。那是 `ms.formula` 的语义被误用。
+
+  改成 `formula=hill_notation(prep.formula)` **恒定**：分子式取自 `prep`（去盐后的有机部分），
+  与是否算质谱无关。HRMS 行仍用 `ms.formula`（离子式带 +/-），两条路径不再混用。
+
+  > **JSON 契约变更（有意）**：带电物种的顶层 `"formula"` 从 `C2H3O2-` 变成 `C2H3O2`、
+  > `C4H12N+` 变成 `C4H12N`。字段语义本来就是「分子式」而不是「离子式」，
+  > 离子式仍在 `ms.formula` 与 HRMS 行里。`schema_version` 不变。
+
+  验证：`pytest` **371 passed**（+4）；`tests/run_tests.py` OK；
+  新增 `tests/test_regressions.py::ReportFormulaTests` 四条（无质谱仍有分子式、
+  两种模式一致、JSON 顶层字段、离子式不带电荷后缀）。
+
 ## 0.3.6 (2026-12-01) — ¹³C 规则遮蔽与标签误标
 
 这一批的共同点是**规则写在表里却从不生效**，或者**表里根本没有条目**。两者都不抛
