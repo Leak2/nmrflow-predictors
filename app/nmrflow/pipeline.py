@@ -175,7 +175,9 @@ def run(smiles: str, options: RunOptions | None = None) -> RunResult:
         if nucleus == "19F":
             block_warnings.extend(_diastereotopic_f_warnings(prep, sigs))
         if nucleus == "1H":
-            block_warnings.extend(_diastereotopic_h_warnings(prep, sigs))
+            block_warnings.extend(
+                _diastereotopic_h_warnings(prep, sigs, groups_by_nucleus.get("1H"))
+            )
         trans = all_transitions(blk, sigs, freq)
         spec = digitize(
             trans, sigs, nucleus, freq, solvent.display,
@@ -371,16 +373,24 @@ def _diastereotopic_f_warnings(prep, signals) -> list[str]:
     return out
 
 
-def _diastereotopic_h_warnings(prep, signals) -> list[str]:
+def _diastereotopic_h_warnings(prep, signals, groups=None) -> list[str]:
     """CH2 紧邻潜在手性中心时，两个 H 可能非对映异位。
 
-    这里只做识别和提示：当前模型仍把 CH2 的两个 H 当作等价组，
-    不输出 AB 分裂，也不编造 Δδ。已知 3D SD 中只有 17 组双 H 实测，
-    不足以训练通用 AB；等有更多数据再改模型。
+    分两种情况：
+    - ``hydrogen_groups`` 已经把它们拆成两组（``diastereotopic_pair >= 0``）：
+      Tier A 给 ±0.1 ppm 的经验分裂，Tier B 保留这个相对差。提示里必须说明
+      这**不是**实测 AB 分裂，真实 Δδ 可能大得多。
+    - 没拆（两个取代基相同，或既无立体化学也不在刚性小环里）：仍按等价组输出。
     """
     centers = potential_stereocenters(prep.mol)
     if not centers:
         return []
+    split_heavy = {
+        h
+        for g in (groups or [])
+        if g.diastereotopic_pair >= 0
+        for h in set(g.heavy_indices)
+    }
     out: list[str] = []
     seen: set[int] = set()
     for sig in signals:
@@ -396,10 +406,17 @@ def _diastereotopic_h_warnings(prep, signals) -> list[str]:
                 continue
             if any(nb.GetIdx() in centers for nb in atom.GetNeighbors() if nb.GetAtomicNum() == 6):
                 seen.add(c)
-                out.append(
-                    f"δ {sig.shift:.2f} 附近的 CH2 紧邻潜在手性中心"
-                    f" → 两个 H 可能非对映异位；当前按等价/平均输出，未做 AB 分裂"
-                )
+                if c in split_heavy:
+                    out.append(
+                        f"δ {sig.shift:.2f} 附近的 CH2 紧邻潜在手性中心"
+                        f" → 两个 H 非对映异位；已按 ±0.1 ppm 经验分裂输出"
+                        f"（非实测 AB 分裂，真实 Δδ 可能显著更大）"
+                    )
+                else:
+                    out.append(
+                        f"δ {sig.shift:.2f} 附近的 CH2 紧邻潜在手性中心"
+                        f" → 两个 H 可能非对映异位；当前按等价/平均输出，未做 AB 分裂"
+                    )
     return out
 
 
