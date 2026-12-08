@@ -103,14 +103,22 @@ class HoseIndex:
         ``min_neighbors`` 设成 3 可要求"至少 3 条同环境记录"，代价是球层更浅。
         若降到底仍不达标，返回**支持数最多、其次球层最深**的那次命中——
         球层更深意味着环境更具体，在支持数相同时优先保留。
+
+        **查询码自身的层数是上限**：一个只有 2 层球的短码（分子小、BFS 提前终止），
+        ``truncate(code, 3)`` 与 ``truncate(code, 4)`` 返回同一个字符串，
+        用 ``level >= 4`` 过滤会命中库里以它为前缀的深层行，报出"4 层球"——
+        而查询侧只有 2 层环境信息。所以先把 ``max_level`` 压到码的真实层数。
         """
         key = (nucleus, code, max_level, min_level, min_neighbors)
         cached = self._cache.get(key)
         if cached is not None or key in self._cache:
             return cached
 
+        # 码的真实球层数：第 0 段是中心，每多一个 ';' 多一层球（与索引的 level 列同口径）。
+        top = min(max_level, code.count(";"))
+
         best: HoseHit | None = None
-        for level in range(max_level, min_level - 1, -1):
+        for level in range(top, min_level - 1, -1):
             prefix = truncate(code, level)
             hit = self._query_prefix(prefix, level, nucleus)
             if hit is None:

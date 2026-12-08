@@ -73,6 +73,31 @@
   新增 `tests/test_regressions.py::ReportFormulaTests` 四条（无质谱仍有分子式、
   两种模式一致、JSON 顶层字段、离子式不带电荷后缀）。
 
+- **`HoseHit.level` 报的是「请求的层数」，不是「实际匹配到的层数」**（假溯源 + 置信度虚高）。
+  `hose_index.py::lookup` 从 `max_level` 往下逐层试，`HoseHit.level` 直接填了循环变量。
+  但 HOSE 码有前缀性质，`truncate(code, k)` 对一个只有 d 层球的短码（分子小、BFS 提前终止），
+  `k = d+1 … 4` 返回的是**同一个字符串**；`_query_prefix` 的 `WHERE level >= ?` 于是命中库里
+  以该短码为前缀的**更深的行**，报出「4 层球」——而查询侧只有 d 层环境信息。
+  连锁后果：`_CONFIDENCE["1H"][4] = high` 会授给实际只有 1~2 层环境的原子；
+  `DEFAULT_MIN_LEVEL["19F"] = 2` 这类门槛对浅码失效；`HoseHit.note` 写的球层数是假的。
+  修法是把请求层数**封顶到码自身的层数**（`top = min(max_level, code.count(";"))`，
+  与索引 `level` 列同口径）。`_query_prefix` 的 SQL 没动——`level >= ?` 的语义本身是对的。
+
+  实测（`tools/eval_hose_index.py`，留出 20% 化合物后重建训练索引，全库跑）：
+  命中的 ¹³C 4 层球条目从 30,924 降到 30,836
+  （−88，占 0.3%），3 层球相应从 19,085 升到 19,159；¹H 4 层球 10,899 → 10,888。
+  总体 MAE 不变（¹³C 3.08、¹H 0.29），**4 层球的 MAE 1.21 → 1.20**——所以 README §5 的
+  MAE-by-sphere 表不需要改。审查初稿说的「分桶算错、MAE 系统性偏乐观」不成立（触发率 0.3%）。
+
+  唯一在 pipeline 层面看得见差异的是吲哚 `c1ccc2[nH]ccc2c1` 的 C-7：
+  `127.900 / low / 4球·n=1` → `121.272 / medium / 3球·n=9`。注意这**不是**「变准了」——
+  吲哚 C-7 实测约 111 ppm，三个值（128.20 / 127.90 / 121.27）都偏 10 ppm 以上，
+  根因是 Tier A 对稠环 / 邻 N 芳碳的处理，**本条只保证报出来的层数是真的**。
+  甲基环丙烷 `C1CC1C` 的环上甲基同样由「4球·n=187·high」回到「2球·n=190·medium」。
+
+  验证：`pytest` **374 passed**（+3，新增 `test_hose_index.py` 三条）；
+  `tools/eval_hose_index.py` 与 `tools/eval_tier_ab.py` 全量重跑，结论不变。
+
 ## 0.3.6 (2026-12-01) — ¹³C 规则遮蔽与标签误标
 
 这一批的共同点是**规则写在表里却从不生效**，或者**表里根本没有条目**。两者都不抛
