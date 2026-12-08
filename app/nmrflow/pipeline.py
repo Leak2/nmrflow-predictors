@@ -23,7 +23,7 @@ from .mol.equivalence import (
 )
 from .mol.prepare import prepare
 from .mol.labile import find_labile
-from .ms.formula import formula_from_mol
+from .ms.formula import formula_from_mol, hill_notation
 from .ms.report import predict_ms
 from .predict.coupling_hh import HHCouplingPredictor
 from .predict.coupling_hetero import HeteroCouplingPredictor
@@ -240,7 +240,9 @@ def run(smiles: str, options: RunOptions | None = None) -> RunResult:
     report = FullReport(
         smiles=smiles, solvent=solvent.display,
         proton_mhz=opt.proton_mhz,
-        formula=ms.formula if ms else "",
+        # 分子式取自 prep（去盐后的有机部分），与是否算质谱无关；
+        # HRMS 行用的是 ms.formula（离子式可能带 +/-），两者不要混用。
+        formula=hill_notation(prep.formula),
         blocks=blocks, ms=ms, extra_ms=extra_ms,
         warnings=list(prep.warnings) + block_warnings + tier_b_notes,
         # 只要有任何一个信号被索引改写过就要附来源声明（许可 4.3）

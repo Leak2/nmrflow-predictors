@@ -188,6 +188,8 @@ class FullReport:
     smiles: str
     solvent: str
     proton_mhz: float
+    #: 去盐后有机部分的 Hill 分子式（中性式，不带 +/-）。
+    #: 离子式在 ``MsResult.formula`` 里，HRMS 行用的是那个。
     formula: str = ""
     blocks: list[NmrBlock] = field(default_factory=list)   # 顺序：1H, 19F, 31P, 13C
     ms: MsResult | None = None
