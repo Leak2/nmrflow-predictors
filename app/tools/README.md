@@ -173,8 +173,8 @@ h   = blake2b(f"nmrflow-hose-v1:{key}", digest_size=8).digest()
   Lippmaa 1970（降冰片烷）与 trans/cis 桥头 44.0/36.0（十氢萘）。文献本身有 ±0.5
   的分布，所以容差给到 2 ppm。
 - 留出法只跑了一次划分（不是 k 折），所以 3.41 本身也带划分噪声。
-- `tests/` 里的 230 条 pytest 用例没有全部随包：便携 runtime 不带 pytest，
-  包内只跑 `tests\run_tests.py`（stdlib unittest，20 条）。
+- `tests/` 里的 374 条 pytest 用例没有全部随包：便携 runtime 不带 pytest，
+  包内只跑 `tests\run_tests.py`（stdlib unittest，43 条）。
   完整测试仍在源码仓库。
 
 ### curated 覆盖诊断

@@ -30,9 +30,9 @@ before treating an output as if it were experimental. See [ETHICS.md](ETHICS.md)
 
 ---
 
-## 2. Version changes (0.3.0 → 0.3.6)
+## 2. Version changes (0.3.0 → 0.3.7)
 
-Current source version: **0.3.6**. Only user-visible changes since 0.3.0 are listed
+Current source version: **0.3.7**. Only user-visible changes since 0.3.0 are listed
 here; 0.2.x history is in [CHANGELOG.md](CHANGELOG.md).
 
 | Version | Change | Effect |
@@ -45,8 +45,9 @@ here; 0.2.x history is in [CHANGELOG.md](CHANGELOG.md).
 | 0.3.4 | Sulfonyl fluoride refinement | `CF3-SO2F` and triflate are separate; `R-SO2F` is split into CH₃/CH/CF₂; SO₂F₂, FSO₃H, FSO₃F (S-F/O-F), and R-O-SO₂F are separate; ¹H CH₂ diastereotopic warning; curated-override diagnostic |
 | 0.3.5 | ¹³C charged/formyl rules | Carboxylate COO⁻ has its own anchoring (sodium acetate 182.0, sodium formate 171.8, sodium benzoate 175.6) instead of falling through to `alkene` 123.3; the aldehyde SMARTS is tightened so formamide and formates are no longer misread as aldehydes; `prepare(add_hs=False)` counts implicit hydrogens; cross-file version-consistency tests added |
 | 0.3.6 | ¹³C rule-shadowing and label fixes | `ketone_aryl`/`ketone_unsat` were shadowed by `ketone_aliphatic` and now take effect (acetophenone 208.0 → 197.0, obs. 197.0); enones split into aryl 190.0 / alkyl 198.0; ureas split into `urea_aryl` 155.5 / `urea` 161.0 and carbamates get their own 157.0; new thioester 192.0, formyl halide 157.0 (formyl chloride deliberately excluded), formaldehyde 50.0, formic acid 166.0; `CF3_aryl` SMARTS fixed; the `-COO-` label no longer matches every ester; `CH2-SO2F` added and `CH-SO2F` tightened |
+| 0.3.7 | Silent-error and fake-provenance fixes | `-f`/batch input no longer truncates triple bonds at `#` (`CC#N` is no longer read as ethane); diastereotopic CH₂ pairs are actually split into two 1H peaks (`diastereotopic_pair` was always `-1`); the reported formula is no longer empty under `--no-ms` (taken from `prep`; the top-level JSON value drops the charge suffix); `HoseHit.level` is capped to the code's own sphere count (it used to report the requested level, so short codes claimed 4 spheres) |
 
-Tests: **359** repository tests in 21 modules, plus **36** delivery tests in the
+Tests: **374** repository tests in 21 modules, plus **43** delivery tests in the
 portable package (`tests/run_tests.py`). See §8.
 
 ## 3. Installation
@@ -138,7 +139,7 @@ HRMS (DART) for C2H6O m/z: Calculated, 47.0491 [M+H]+.
 The report ends with:
 
 ```text
-Predicted by nmrflow 0.3.6 - not experimental data.
+Predicted by nmrflow 0.3.7 - not experimental data.
 ```
 
 ## 6. How prediction works
@@ -203,9 +204,9 @@ are not implemented.
 python -m pytest tests/ -q
 ```
 
-- Repository: **359 tests** in 21 modules, including Streamlit AppTest and packaging
+- Repository: **374 tests** in 21 modules, including Streamlit AppTest and packaging
   tests.
-- Portable package: **36** stdlib `unittest` delivery tests (`tests/run_tests.py`);
+- Portable package: **43** stdlib `unittest` delivery tests (`tests/run_tests.py`);
   the portable runtime does not include pytest.
 
 ## 9. Data and HOSE index
@@ -247,7 +248,7 @@ nmrflow/
 │  ├─ nmrflow/data/            tables, HOSE index, license notices
 │  ├─ tools/                   evaluation and diagnostic tools
 │  └─ build/                   training indexes used by evaluation
-├─ tests/                      359 pytest tests
+├─ tests/                      374 pytest tests
 ├─ packaging/bat/              Windows bat templates
 ├─ assets/, examples/
 ├─ README.md, README-EN.md
@@ -269,9 +270,9 @@ nmrflow/
 
 Use [CITATION.cff](CITATION.cff).
 
-- Version DOI (0.3.6): <https://doi.org/10.5281/zenodo.24714832>
+- Version DOI (0.3.7): not created yet - cite the concept DOI below.
 - Concept DOI (all versions): <https://doi.org/10.5281/zenodo.23923954>
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24714832.svg)](https://doi.org/10.5281/zenodo.24714832)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23923954.svg)](https://doi.org/10.5281/zenodo.23923954)
 
 If you use nmrflow in academic work, cite the software and the exact version.
