@@ -98,7 +98,7 @@
   验证：`pytest` **374 passed**（+3，新增 `test_hose_index.py` 三条）；
   `tools/eval_hose_index.py` 与 `tools/eval_tier_ab.py` 全量重跑，结论不变。
 
-Zenodo 版本 DOI：`10.5281/zenodo.25007969`（reserved，上传 source.zip 并发布后生效）；
+Zenodo 版本 DOI：`10.5281/zenodo.25007969`（published）；
 概念 DOI：`10.5281/zenodo.23923954`。
 
 ## 0.3.6 (2026-12-01) — ¹³C 规则遮蔽与标签误标
